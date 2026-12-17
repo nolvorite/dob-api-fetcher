@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property string $is_compliance_report_fee
  * @property string $compliance_report_type
  * @property string $article_320_selections
+ * @property array<string, mixed>|null $ll97_payment_object_data
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -36,6 +37,7 @@ use Illuminate\Support\Carbon;
     'is_compliance_report_fee',
     'compliance_report_type',
     'article_320_selections',
+    'll97_payment_object_data',
 ])]
 class Ll97Entry extends Model
 {
@@ -50,6 +52,7 @@ class Ll97Entry extends Model
     {
         return [
             'calendar_year' => 'integer',
+            'll97_payment_object_data' => 'array',
         ];
     }
 }

@@ -51,4 +51,20 @@ class Ll97EntryController extends Controller
             'data' => $entries,
         ], 201);
     }
+
+    /**
+     * PUT /api/ll97-entries/{ll97Entry}/payment-object — JSON body { "data": localLaw97PaymentObject }.
+     * Saves the DOB NOW application created for this entry.
+     */
+    public function savePaymentObject(Request $request, Ll97Entry $ll97Entry): JsonResponse
+    {
+        $request->validate([
+            'data' => ['required', 'array'],
+            'data.LocalLaw97PaymentId' => ['required', 'uuid'],
+        ]);
+
+        $ll97Entry->update(['ll97_payment_object_data' => $request->input('data')]);
+
+        return response()->json(['data' => $ll97Entry]);
+    }
 }
