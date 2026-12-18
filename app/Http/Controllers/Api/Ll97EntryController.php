@@ -44,8 +44,15 @@ class Ll97EntryController extends Controller
 
         $entries = Ll97Entry::query()->orderBy('id')->get();
 
+        $message = "Imported {$imported} entr".($imported === 1 ? 'y' : 'ies').'.';
+        foreach ($importer->skipped as $skipped) {
+            $message .= " Last row ({$skipped['row']}) skipped: not valid data.";
+        }
+
         return response()->json([
-            'message' => "Imported {$imported} entr".($imported === 1 ? 'y' : 'ies').'.',
+            'message' => $message,
+            // The last row, when it wasn't valid data (usually the template's notes row), with why
+            'skipped' => $importer->skipped,
             'count' => $entries->count(),
             'imported_at' => $entries->first()?->created_at?->toIso8601String(),
             'data' => $entries,

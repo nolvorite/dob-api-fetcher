@@ -10,9 +10,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * Imports the LL97 Import Template into ll97_entries.
  *
- * Row 1 is the header and the last row is the notes row; both are skipped.
- * Every data row is validated first, and only then is the table truncated
- * and refilled, so a bad file never leaves the table empty.
+ * Row 1 is the header and is skipped. Every other row is validated, the last one included: if the last
+ * row isn't valid data (e.g. the template's notes row) it's left out and reported in $skipped; any other
+ * invalid row stops the import. Only after validation is the table truncated and refilled, so a bad file
+ * never leaves the table empty.
  */
 class ImportLl97Spreadsheet
 {
@@ -40,6 +41,9 @@ class ImportLl97Spreadsheet
         'article_320_selections' => 'None',
     ];
 
+    /** @var list<array{row: int, errors: list<string>}> rows left out of the last import (only ever the last row) */
+    public array $skipped = [];
+
     public function __construct(private XlsxReader $reader) {}
 
     /**
@@ -55,10 +59,22 @@ class ImportLl97Spreadsheet
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }
 
+        $this->skipped = [];
         $records = $this->extractRecords($sheetRows);
 
+        // The last row is imported only if it's valid data; otherwise (usually the notes row) it's skipped.
+        if ($records !== []) {
+            $last = array_pop($records);
+            $lastErrors = $this->errorsFor($last);
+            if ($lastErrors === []) {
+                $records[] = $last;
+            } else {
+                $this->skipped[] = ['row' => $last['row'], 'errors' => $lastErrors];
+            }
+        }
+
         if ($records === []) {
-            throw ValidationException::withMessages(['file' => 'The spreadsheet has no data rows.']);
+            throw ValidationException::withMessages(['file' => 'The spreadsheet has no valid data rows.']);
         }
 
         $this->validate($records);
@@ -93,8 +109,8 @@ class ImportLl97Spreadsheet
             }
         }
 
-        // First non-empty row = header, last non-empty row = notes.
-        $dataRows = array_slice($nonEmpty, 1, -1, true);
+        // First non-empty row = header. The last row is kept; handle() checks whether it's valid data.
+        $dataRows = array_slice($nonEmpty, 1, null, true);
 
         $records = [];
         foreach ($dataRows as $rowNumber => $cells) {
@@ -121,7 +137,26 @@ class ImportLl97Spreadsheet
         $errors = [];
 
         foreach ($records as &$record) {
-            $validator = Validator::make($record['values'], [
+            foreach ($this->errorsFor($record) as $message) {
+                $errors['row_'.$record['row']][] = 'Row '.$record['row'].': '.$message;
+            }
+
+            $record['values']['calendar_year'] = (int) $record['values']['calendar_year'];
+        }
+        unset($record);
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * @param  array{row: int, values: array<string, string|int|null>}  $record
+     * @return list<string>
+     */
+    private function errorsFor(array $record): array
+    {
+        $validator = Validator::make($record['values'], [
                 'address' => ['nullable', 'string', 'max:255'],
                 'bbl' => ['required', 'digits:10'],
                 'bins' => ['required', 'string', 'max:255', 'regex:/^\d{7}(\s*,\s*\d{7})*$/'],
@@ -137,16 +172,6 @@ class ImportLl97Spreadsheet
                 'bins.regex' => 'The BINS must be 7-digit numbers separated by commas.',
             ]);
 
-            foreach ($validator->errors()->all() as $message) {
-                $errors['row_'.$record['row']][] = 'Row '.$record['row'].': '.$message;
-            }
-
-            $record['values']['calendar_year'] = (int) $record['values']['calendar_year'];
-        }
-        unset($record);
-
-        if ($errors !== []) {
-            throw ValidationException::withMessages($errors);
-        }
+        return $validator->errors()->all();
     }
 }
