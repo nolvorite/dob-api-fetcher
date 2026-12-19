@@ -172,6 +172,6 @@ class ImportLl97Spreadsheet
             'bins.regex' => 'The BINS must be 7-digit numbers separated by commas.',
         ]);
 
-        return $validator->errors()->all();
+        return array_values($validator->errors()->all());
     }
 }

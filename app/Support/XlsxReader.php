@@ -61,6 +61,7 @@ class XlsxReader
         return $rows;
     }
 
+    /** @param  list<string>  $sharedStrings */
     private function cellValue(SimpleXMLElement $c, array $sharedStrings): string
     {
         $type = (string) $c['t'];
@@ -211,14 +212,14 @@ class XlsxReader
         if ($eocd === false) {
             throw new RuntimeException('The file is not a valid .xlsx spreadsheet.');
         }
-        $end = unpack('vdisk/vcdDisk/vdiskEntries/ventries/VcdSize/VcdOffset', substr($data, $eocd + 4, 16));
+        $end = $this->unpackBytes('vdisk/vcdDisk/vdiskEntries/ventries/VcdSize/VcdOffset', substr($data, $eocd + 4, 16));
         $offset = $end['cdOffset'];
 
         for ($i = 0; $i < $end['entries']; $i++) {
             if (substr($data, $offset, 4) !== "PK\x01\x02") {
                 throw new RuntimeException('The spreadsheet zip directory is corrupt.');
             }
-            $h = unpack('vmadeBy/vversion/vflags/vmethod/vtime/vdate/Vcrc/VcompSize/VsizeRaw/vnameLen/vextraLen/vcommentLen/vdisk/vintAttr/VextAttr/VlocalOffset', substr($data, $offset + 4, 42));
+            $h = $this->unpackBytes('vmadeBy/vversion/vflags/vmethod/vtime/vdate/Vcrc/VcompSize/VsizeRaw/vnameLen/vextraLen/vcommentLen/vdisk/vintAttr/VextAttr/VlocalOffset', substr($data, $offset + 4, 42));
             $name = substr($data, $offset + 46, $h['nameLen']);
             $offset += 46 + $h['nameLen'] + $h['extraLen'] + $h['commentLen'];
 
@@ -226,7 +227,7 @@ class XlsxReader
                 continue;
             }
 
-            $local = unpack('vnameLen/vextraLen', substr($data, $h['localOffset'] + 26, 4));
+            $local = $this->unpackBytes('vnameLen/vextraLen', substr($data, $h['localOffset'] + 26, 4));
             $start = $h['localOffset'] + 30 + $local['nameLen'] + $local['extraLen'];
             $raw = substr($data, $start, $h['compSize']);
 
@@ -240,5 +241,21 @@ class XlsxReader
             }
             $this->files[$name] = $content;
         }
+    }
+
+    /**
+     * unpack() for the zip headers above, which only use integer formats.
+     *
+     * @return array<string, int>
+     */
+    private function unpackBytes(string $format, string $bytes): array
+    {
+        $values = unpack($format, $bytes);
+        if ($values === false) {
+            throw new RuntimeException('The spreadsheet zip directory is corrupt.');
+        }
+
+        /** @var array<string, int> $values */
+        return $values;
     }
 }

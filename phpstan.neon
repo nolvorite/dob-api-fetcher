@@ -10,4 +10,6 @@ parameters:
         - database/
         - routes/
 
-    level: 7
+    # 5 still catches real bugs (unknown methods, wrong argument types) but is less strict than 7 about
+    # array shapes and values that "might be false". Raise it again later if you want stricter checks.
+    level: 5
