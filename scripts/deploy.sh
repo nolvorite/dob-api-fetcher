@@ -8,8 +8,9 @@
 # The server's .env and storage/ are never touched (both are in .gitignore).
 set -euo pipefail
 
-BRANCH="${DEPLOY_BRANCH:-main}"
 cd "$(dirname "$0")/.."
+# The branch the server copy is on (master for this repo). DEPLOY_BRANCH=... overrides it.
+BRANCH="${DEPLOY_BRANCH:-$(git rev-parse --abbrev-ref HEAD)}"
 
 # Only one deploy at a time. Uses flock where it exists (all Ubuntu servers), otherwise a lock folder.
 LOCK="${TMPDIR:-/tmp}/$(basename "$PWD")-deploy.lock"
