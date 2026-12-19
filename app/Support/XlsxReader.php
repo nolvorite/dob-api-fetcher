@@ -40,6 +40,7 @@ class XlsxReader
             }
             if ($cells === []) {
                 $rows[] = [];
+
                 continue;
             }
             $max = max(array_keys($cells));

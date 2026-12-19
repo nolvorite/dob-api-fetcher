@@ -157,20 +157,20 @@ class ImportLl97Spreadsheet
     private function errorsFor(array $record): array
     {
         $validator = Validator::make($record['values'], [
-                'address' => ['nullable', 'string', 'max:255'],
-                'bbl' => ['required', 'digits:10'],
-                'bins' => ['required', 'string', 'max:255', 'regex:/^\d{7}(\s*,\s*\d{7})*$/'],
-                'owner_type' => ['required', 'string', 'max:255'],
-                'owner_email' => ['required', 'email', 'max:255'],
-                'calendar_year' => ['required', 'integer', 'between:2000,2100'],
-                'filer_role' => ['required', 'string', 'max:255'],
-                'article' => ['required', 'string', 'max:255'],
-                'is_compliance_report_fee' => ['required', 'string', 'max:255'],
-                'compliance_report_type' => ['required', 'string', 'max:255'],
-                'article_320_selections' => ['required', 'string', 'max:255'],
-            ], [
-                'bins.regex' => 'The BINS must be 7-digit numbers separated by commas.',
-            ]);
+            'address' => ['nullable', 'string', 'max:255'],
+            'bbl' => ['required', 'digits:10'],
+            'bins' => ['required', 'string', 'max:255', 'regex:/^\d{7}(\s*,\s*\d{7})*$/'],
+            'owner_type' => ['required', 'string', 'max:255'],
+            'owner_email' => ['required', 'email', 'max:255'],
+            'calendar_year' => ['required', 'integer', 'between:2000,2100'],
+            'filer_role' => ['required', 'string', 'max:255'],
+            'article' => ['required', 'string', 'max:255'],
+            'is_compliance_report_fee' => ['required', 'string', 'max:255'],
+            'compliance_report_type' => ['required', 'string', 'max:255'],
+            'article_320_selections' => ['required', 'string', 'max:255'],
+        ], [
+            'bins.regex' => 'The BINS must be 7-digit numbers separated by commas.',
+        ]);
 
         return $validator->errors()->all();
     }
