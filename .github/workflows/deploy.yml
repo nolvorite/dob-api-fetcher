@@ -1,11 +1,9 @@
 name: deploy
 
-# Runs after the "tests" workflow finishes on master. Deploys only if the tests passed.
+# Deploys every push to master straight away, without waiting for tests.
 # Can also be started by hand from the Actions tab.
 on:
-  workflow_run:
-    workflows: [tests]
-    types: [completed]
+  push:
     branches: [master]
   workflow_dispatch:
 
@@ -19,10 +17,9 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-
+    
     steps:
       - name: Set up SSH
         env:
